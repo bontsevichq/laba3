@@ -120,14 +120,16 @@ public class Menu {
         System.out.println(removed ? "Удалено." : "Изделие с таким ID не найдено.");
     }
 
-    private void saveJson() throws Exception {
+        private void saveJson() throws Exception {
         String path = askPathOrDefault("Путь к JSON", DEFAULT_JSON);
+        DataFileAccess.getInstance().setDataFilePath(path);
         DataIO.saveToJson(storage.getAll(), path);
         System.out.println("Сохранено в " + path);
     }
 
     private void loadJson() throws Exception {
         String path = askPathOrDefault("Путь к JSON", DEFAULT_JSON);
+        DataFileAccess.getInstance().setDataFilePath(path);
         List<ClothingItem> loaded = DataIO.loadFromJson(path);
         replaceStorage(loaded);
         System.out.println("Загружено из JSON: " + loaded.size());
@@ -135,12 +137,14 @@ public class Menu {
 
     private void saveXml() throws Exception {
         String path = askPathOrDefault("Путь к XML", DEFAULT_XML);
+        DataFileAccess.getInstance().setDataFilePath(path);
         DataIO.saveToXml(storage.getAll(), path);
         System.out.println("Сохранено в " + path);
     }
 
     private void loadXml() throws Exception {
         String path = askPathOrDefault("Путь к XML", DEFAULT_XML);
+        DataFileAccess.getInstance().setDataFilePath(path);
         List<ClothingItem> loaded = DataIO.loadFromXml(path);
         replaceStorage(loaded);
         System.out.println("Загружено из XML: " + loaded.size());
@@ -148,12 +152,14 @@ public class Menu {
 
     private void saveTxt() throws Exception {
         String path = askPathOrDefault("Путь к TXT", DEFAULT_TXT);
+        DataFileAccess.getInstance().setDataFilePath(path);
         DataIO.saveToTxt(storage.getAll(), path);
         System.out.println("Сохранено в " + path);
     }
 
     private void loadTxt() throws Exception {
         String path = askPathOrDefault("Путь к TXT", DEFAULT_TXT);
+        DataFileAccess.getInstance().setDataFilePath(path);
         List<ClothingItem> loaded = DataIO.loadFromTxt(path);
         replaceStorage(loaded);
         System.out.println("Загружено из TXT: " + loaded.size());
@@ -174,11 +180,13 @@ public class Menu {
         if ("1".equals(mode)) {
             String src = askPathOrDefault("Исходный файл", DEFAULT_TXT);
             String dst = askPathOrDefault("Файл шифра", DEFAULT_ENCRYPTED);
+            DataFileAccess.getInstance().setDataFilePath(dst);
             DataIO.encryptFile(src, dst, key);
             System.out.println("Файл зашифрован в " + dst);
         } else if ("2".equals(mode)) {
             String src = askPathOrDefault("Файл шифра", DEFAULT_ENCRYPTED);
             String dst = askPathOrDefault("Файл результата", DEFAULT_DECRYPTED);
+            DataFileAccess.getInstance().setDataFilePath(dst);
             DataIO.decryptFile(src, dst, key);
             System.out.println("Файл расшифрован в " + dst);
         } else {
@@ -193,11 +201,13 @@ public class Menu {
         if ("1".equals(mode)) {
             String src = askPathOrDefault("Файл для упаковки", DEFAULT_JSON);
             String zip = askPathOrDefault("ZIP-архив", DEFAULT_ZIP);
+            DataFileAccess.getInstance().setDataFilePath(zip);
             DataIO.zipFile(src, zip);
             System.out.println("Упаковано в " + zip);
         } else if ("2".equals(mode)) {
             String zip = askPathOrDefault("ZIP-архив", DEFAULT_ZIP);
             String out = askPathOrDefault("Куда распаковать", DEFAULT_UNZIPPED);
+            DataFileAccess.getInstance().setDataFilePath(out);
             DataIO.unzipFile(zip, out);
             System.out.println("Распаковано в " + out);
         } else {
@@ -212,11 +222,13 @@ public class Menu {
         if ("1".equals(mode)) {
             String src = askPathOrDefault("Файл для упаковки", DEFAULT_JSON);
             String jar = askPathOrDefault("JAR-архив", DEFAULT_JAR);
+            DataFileAccess.getInstance().setDataFilePath(jar);
             DataIO.jarFile(src, jar);
             System.out.println("Упаковано в " + jar);
         } else if ("2".equals(mode)) {
             String jar = askPathOrDefault("JAR-архив", DEFAULT_JAR);
             String out = askPathOrDefault("Куда распаковать", DEFAULT_UNJARRED);
+            DataFileAccess.getInstance().setDataFilePath(out);
             DataIO.unjarFile(jar, out);
             System.out.println("Распаковано в " + out);
         } else {

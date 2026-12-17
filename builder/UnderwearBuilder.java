@@ -10,7 +10,6 @@ public class UnderwearBuilder extends ClothingItemBuilder {
         reset();
     }
 
-    @Override
     public void reset() {
         this.id = "";
         this.name = "";
@@ -21,46 +20,38 @@ public class UnderwearBuilder extends ClothingItemBuilder {
         this.extra = false;
     }
 
-    public ClothingItemBuilder setId(String id) {
+    
+    public ClothingItemBuilder registerOrder(String id, String name) {
         this.id = id;
-        return this;
-    }
-
-    public ClothingItemBuilder setName(String name) {
         this.name = name;
         return this;
     }
 
-    public ClothingItemBuilder setSize(int size) {
+    
+    public ClothingItemBuilder cutAndSelectMaterial(String material, int size) {
+        this.material = material;
         this.size = size;
         return this;
     }
 
-    public ClothingItemBuilder setMaterial(String material) {
-        this.material = material;
-        return this;
-    }
-
-    public ClothingItemBuilder setPrice(double price) {
+    
+    public ClothingItemBuilder setPriceAndManufactureDate(double price, Date manufactureDate) {
         this.price = price;
+        this.manufactureDate = manufactureDate != null ? new Date(manufactureDate.getTime()) : new Date();
         return this;
     }
 
-    public ClothingItemBuilder setManufactureDate(Date manufactureDate) {
-        this.manufactureDate = manufactureDate;
-        return this;
-    }
-
-    public ClothingItemBuilder setExtra(boolean extra) {
+    
+    public ClothingItemBuilder applyFinishingTouch(boolean extra) {
         this.extra = extra;
         return this;
     }
 
-    public ClothingItem build() {
+    
+    public ClothingItem buildProduct() {
         validateBeforeBuild();
-        ClothingItem item = new Underwear(id, name, size, material, price, manufactureDate, extra);
+        ClothingItem product = new Underwear(id, name, size, material, price, manufactureDate, extra);
         reset();
-        return item;
+        return product;
     }
 }
-

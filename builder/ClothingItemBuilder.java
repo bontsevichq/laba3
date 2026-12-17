@@ -13,14 +13,11 @@ public abstract class ClothingItemBuilder {
     protected boolean extra;
 
     public abstract void reset();
-    public abstract ClothingItemBuilder setId(String id);
-    public abstract ClothingItemBuilder setName(String name);
-    public abstract ClothingItemBuilder setSize(int size);
-    public abstract ClothingItemBuilder setMaterial(String material);
-    public abstract ClothingItemBuilder setPrice(double price);
-    public abstract ClothingItemBuilder setManufactureDate(Date manufactureDate);
-    public abstract ClothingItemBuilder setExtra(boolean extra);
-    public abstract ClothingItem build();
+    public abstract ClothingItemBuilder registerOrder(String id, String name);
+    public abstract ClothingItemBuilder cutAndSelectMaterial(String material, int size);
+    public abstract ClothingItemBuilder setPriceAndManufactureDate(double price, Date manufactureDate);
+    public abstract ClothingItemBuilder applyFinishingTouch(boolean extra);
+    public abstract ClothingItem buildProduct();
 
     protected void validateBeforeBuild() {
         if (id == null || id.isBlank()) {

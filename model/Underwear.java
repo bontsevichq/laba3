@@ -15,7 +15,7 @@ public class Underwear extends ClothingItem {
         super(id, name, size, material, price, manufactureDate, extra);
     }
 
-    @Override
+    
     public String getItemType() {
         return "UNDERWEAR";
     }
