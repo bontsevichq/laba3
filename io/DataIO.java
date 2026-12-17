@@ -1,212 +1,229 @@
-import java.io.*;
+package io;
+
+import builder.ClothingItemBuilder;
+import builder.OuterwearBuilder;
+import builder.UnderwearBuilder;
+import model.ClothingItem;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
+import storage.DataFileAccess;
+
+import javax.crypto.Cipher;
+import javax.crypto.spec.SecretKeySpec;
+import javax.xml.parsers.DocumentBuilder;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.transform.OutputKeys;
+import javax.xml.transform.Transformer;
+import javax.xml.transform.TransformerFactory;
+import javax.xml.transform.dom.DOMSource;
+import javax.xml.transform.stream.StreamResult;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Date;
+import java.util.List;
+import java.util.jar.Attributes;
 import java.util.jar.JarEntry;
 import java.util.jar.JarInputStream;
 import java.util.jar.JarOutputStream;
 import java.util.jar.Manifest;
 import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
-import javax.crypto.Cipher;
-import javax.crypto.spec.SecretKeySpec;
 import java.util.zip.ZipInputStream;
-
-import org.w3c.dom.*;
-import javax.xml.parsers.*;
-import javax.xml.transform.*;
-import javax.xml.transform.dom.DOMSource;
-import javax.xml.transform.stream.StreamResult;
-
-import org.json.JSONArray;
-import org.json.JSONObject;
-
-import java.nio.file.Paths;
-import java.util.jar.Attributes;
+import java.util.zip.ZipOutputStream;
 
 public class DataIO {
-    public static Date parseStrictDate(String rawDate) throws ParseException {
-        if (rawDate == null) {
-            throw new ParseException("Дата не задана", 0);
-        }
-        String trimmed = rawDate.trim();
-        if (!trimmed.matches("\\d{2}-\\d{2}-\\d{4}")) {
-            throw new ParseException("Неверный формат даты (ожидается dd-MM-yyyy): " + trimmed, 0);
-        }
 
-        SimpleDateFormat sdf = new SimpleDateFormat(ClothingItem.SDF.toPattern());
-        sdf.setLenient(false);
-        Date parsed = sdf.parse(trimmed);
-        return parsed;
+    public static ClothingItemBuilder builderForType(String type) {
+        if ("UNDERWEAR".equalsIgnoreCase(type)) {
+            return new UnderwearBuilder();
+        }
+        return new OuterwearBuilder();
     }
 
-    public static void loadTxt(String file, String logFile, BaseStorage storage) {
-        storage.getList().clear();
-        storage.getMap().clear();
-        int lineNum = 0;
+    public static ClothingItem buildItem(
+            String type,
+            String id,
+            String name,
+            int size,
+            String material,
+            double price,
+            long timestampMillis,
+            boolean extra
+    ) {
+        return builderForType(type)
+                .setId(id)
+                .setName(name)
+                .setSize(size)
+                .setMaterial(material)
+                .setPrice(price)
+                .setManufactureDate(new Date(timestampMillis))
+                .setExtra(extra)
+                .build();
+    }
 
-        try (BufferedReader br = new BufferedReader(new FileReader(file));
-             PrintWriter log = new PrintWriter(new FileWriter(logFile, true))) {
+    public static void saveToJson(List<ClothingItem> items, String filePath) throws Exception {
+        DataFileAccess access = DataFileAccess.getInstance(filePath);
+        access.setDataFilePath(filePath);
 
-            String line;
-            while ((line = br.readLine()) != null) {
-                lineNum++;
-                if (line.trim().isEmpty()) continue;
+        JSONArray array = new JSONArray();
+        for (ClothingItem item : items) {
+            JSONObject obj = new JSONObject();
+            obj.put("type", item.getItemType());
+            obj.put("id", item.getId());
+            obj.put("name", item.getName());
+            obj.put("size", item.getSize());
+            obj.put("material", item.getMaterial());
+            obj.put("price", item.getPrice());
+            obj.put("manufactureDate", item.getManufactureDate().getTime());
+            obj.put("extra", item.isExtra());
+            array.put(obj);
+        }
+        access.writeContent(array.toString(2));
+    }
 
-                try {
-                    String[] p = line.split(",");
-                    if (p.length < 8) throw new IllegalArgumentException("Мало полей");
+    public static List<ClothingItem> loadFromJson(String filePath) throws Exception {
+        DataFileAccess access = DataFileAccess.getInstance(filePath);
+        access.setDataFilePath(filePath);
 
-                    String type = p[0].trim();
-                    String id = p[1].trim();
-                    if (!id.matches("\\d+")) {
-                        throw new IllegalArgumentException("ID должен содержать только цифры: " + id);
-                    }
-                    String name = p[2].trim();
-                    int size = Integer.parseInt(p[3].trim());
-                    String material = p[4].trim();
-                    double price = Double.parseDouble(p[5].trim());
-                    Date date = parseStrictDate(p[6].trim());
-                    boolean extra = parseStrictBoolean(p[7].trim());
+        String raw = access.readContent().trim();
+        List<ClothingItem> result = new ArrayList<>();
+        if (raw.isEmpty()) {
+            return result;
+        }
 
-                    if (id.isEmpty() || name.isEmpty() || material.isEmpty() || size <= 0 || price <= 0) {
-                        throw new IllegalArgumentException("Некорректные значения");
-                    }
+        JSONArray array = new JSONArray(raw);
+        for (int i = 0; i < array.length(); i++) {
+            JSONObject obj = array.getJSONObject(i);
+            result.add(buildItem(
+                    obj.optString("type", "OUTERWEAR"),
+                    obj.getString("id"),
+                    obj.optString("name", "Item"),
+                    obj.optInt("size", 42),
+                    obj.optString("material", "Cotton"),
+                    obj.optDouble("price", 0.0),
+                    obj.optLong("manufactureDate", System.currentTimeMillis()),
+                    obj.optBoolean("extra", false)
+            ));
+        }
+        return result;
+    }
 
-                    ClothingItem item = createItem(type, id, name, size, material, price, date, extra);
-                    storage.add(item);
-                } catch (Exception e) {
-                    String err = "Строка " + lineNum + " [" + line + "] " + e.getMessage();
-                    System.out.println("Ошибка: " + err);
-                    log.println(err);
-                }
+    public static void saveToXml(List<ClothingItem> items, String filePath) throws Exception {
+        DataFileAccess access = DataFileAccess.getInstance(filePath);
+        access.setDataFilePath(filePath);
+        access.ensureFileExists();
+
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        DocumentBuilder builder = factory.newDocumentBuilder();
+        Document doc = builder.newDocument();
+
+        Element root = doc.createElement("clothingItems");
+        doc.appendChild(root);
+
+        for (ClothingItem item : items) {
+            Element el = doc.createElement("item");
+            el.setAttribute("type", item.getItemType());
+            appendChildText(doc, el, "id", item.getId());
+            appendChildText(doc, el, "name", item.getName());
+            appendChildText(doc, el, "size", String.valueOf(item.getSize()));
+            appendChildText(doc, el, "material", item.getMaterial());
+            appendChildText(doc, el, "price", String.valueOf(item.getPrice()));
+            appendChildText(doc, el, "manufactureDate", String.valueOf(item.getManufactureDate().getTime()));
+            appendChildText(doc, el, "extra", String.valueOf(item.isExtra()));
+            root.appendChild(el);
+        }
+
+        Transformer transformer = TransformerFactory.newInstance().newTransformer();
+        transformer.setOutputProperty(OutputKeys.INDENT, "yes");
+        transformer.transform(new DOMSource(doc), new StreamResult(access.getDataFilePath().toFile()));
+    }
+
+    public static List<ClothingItem> loadFromXml(String filePath) throws Exception {
+        DataFileAccess access = DataFileAccess.getInstance(filePath);
+        access.setDataFilePath(filePath);
+
+        List<ClothingItem> result = new ArrayList<>();
+        String content = access.readContent().trim();
+        if (content.isEmpty()) {
+            return result;
+        }
+
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        DocumentBuilder builder = factory.newDocumentBuilder();
+        Document doc = builder.parse(access.getDataFilePath().toFile());
+
+        NodeList nodes = doc.getElementsByTagName("item");
+        for (int i = 0; i < nodes.getLength(); i++) {
+            Node node = nodes.item(i);
+            if (node.getNodeType() == Node.ELEMENT_NODE) {
+                Element el = (Element) node;
+                String type = el.getAttribute("type");
+                String id = getTagText(el, "id");
+                String name = getTagText(el, "name");
+                int size = Integer.parseInt(getTagText(el, "size"));
+                String material = getTagText(el, "material");
+                double price = Double.parseDouble(getTagText(el, "price"));
+                long dateMillis = Long.parseLong(getTagText(el, "manufactureDate"));
+                boolean extra = Boolean.parseBoolean(getTagText(el, "extra"));
+
+                result.add(buildItem(type, id, name, size, material, price, dateMillis, extra));
             }
-        } catch (IOException e) {
-            System.out.println("Ошибка файла: " + e.getMessage());
         }
+        return result;
     }
 
-    public static void saveTxt(String file, BaseStorage storage) {
-        try (PrintWriter pw = new PrintWriter(new FileWriter(file))) {
-            for (ClothingItem item : storage.getList()) {
-                pw.println(item.getType() + "," + item.getId() + "," + item.getName() + "," +
-                        item.getSize() + "," + item.getMaterial() + "," + item.getPrice() + "," +
-                        ClothingItem.SDF.format(item.getManufactureDate()) + "," + item.getExtra());
-            }
-        } catch (IOException e) {
-            System.out.println("Ошибка записи TXT: " + e.getMessage());
+    public static void saveToTxt(List<ClothingItem> items, String filePath) throws Exception {
+        DataFileAccess access = DataFileAccess.getInstance(filePath);
+        access.setDataFilePath(filePath);
+
+        StringBuilder sb = new StringBuilder();
+        for (ClothingItem item : items) {
+            sb.append(item.getItemType()).append(";")
+              .append(item.getId()).append(";")
+              .append(item.getName()).append(";")
+              .append(item.getSize()).append(";")
+              .append(item.getMaterial()).append(";")
+              .append(item.getPrice()).append(";")
+              .append(item.getManufactureDate().getTime()).append(";")
+              .append(item.isExtra())
+              .append(System.lineSeparator());
         }
+        access.writeContent(sb.toString());
     }
 
-    private static void addTag(Document doc, Element parent, String tag, String text) {
-        Element child = doc.createElement(tag);
-        child.appendChild(doc.createTextNode(text));
-        parent.appendChild(child);
-    }
+    public static List<ClothingItem> loadFromTxt(String filePath) throws Exception {
+        DataFileAccess access = DataFileAccess.getInstance(filePath);
+        access.setDataFilePath(filePath);
 
-    private static String tagText(Element parent, String tag) {
-        return parent.getElementsByTagName(tag).item(0).getTextContent().trim();
-    }
+        List<ClothingItem> result = new ArrayList<>();
+        List<String> lines = Files.readAllLines(access.getDataFilePath(), StandardCharsets.UTF_8);
+        for (String line : lines) {
+            if (line == null || line.isBlank()) continue;
+            String[] parts = line.split(";");
+            if (parts.length < 8) continue;
 
-    public static void saveXml(String file, BaseStorage storage) throws Exception {
-    Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
-    Element root = doc.createElement("items");
-    doc.appendChild(root);
-
-    for (ClothingItem item : storage.getList()) {
-        Element el = doc.createElement("item");
-        el.setAttribute("id", item.getId());
-        root.appendChild(el);
-
-        addTag(doc, el, "type", item.getType());
-        addTag(doc, el, "name", item.getName());
-        addTag(doc, el, "size", String.valueOf(item.getSize()));
-        addTag(doc, el, "material", item.getMaterial());
-        addTag(doc, el, "price", String.valueOf(item.getPrice()));
-        addTag(doc, el, "date", ClothingItem.SDF.format(item.getManufactureDate()));
-        addTag(doc, el, "extra", String.valueOf(item.getExtra()));
-    }
-
-    Transformer tr = TransformerFactory.newInstance().newTransformer();
-    tr.setOutputProperty(OutputKeys.INDENT, "yes");
-    tr.transform(new DOMSource(doc), new StreamResult(new File(file)));
-    }
-
-    public static void loadXml(String file, BaseStorage storage) throws Exception {
-        Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(new File(file));
-        NodeList list = doc.getElementsByTagName("item");
-
-        storage.getList().clear();
-        storage.getMap().clear();
-
-        for (int i = 0; i < list.getLength(); i++) {
-            Element el = (Element) list.item(i);
-            String id = el.getAttribute("id");
-            String type = tagText(el, "type");
-            String name = tagText(el, "name");
-            int size = Integer.parseInt(tagText(el, "size"));
-            String material = tagText(el, "material");
-            double price = Double.parseDouble(tagText(el, "price"));
-            Date date = parseStrictDate(tagText(el, "date"));
-            boolean extra = parseStrictBoolean(tagText(el, "extra"));
-
-            storage.add(createItem(type, id, name, size, material, price, date, extra));
+            result.add(buildItem(
+                    parts[0].trim(),
+                    parts[1].trim(),
+                    parts[2].trim(),
+                    Integer.parseInt(parts[3].trim()),
+                    parts[4].trim(),
+                    Double.parseDouble(parts[5].trim()),
+                    Long.parseLong(parts[6].trim()),
+                    Boolean.parseBoolean(parts[7].trim())
+            ));
         }
-    }
-
-    public static void saveJson(String file, BaseStorage storage) {
-        try (PrintWriter out = new PrintWriter(new FileWriter(file))) {
-            JSONArray array = new JSONArray();
-    
-            for (ClothingItem item : storage.getList()) {
-                JSONObject obj = new JSONObject();
-                obj.put("type", item.getType());
-                obj.put("id", item.getId());
-                obj.put("name", item.getName());
-                obj.put("size", item.getSize());
-                obj.put("material", item.getMaterial());
-                obj.put("price", item.getPrice());
-                obj.put("date", ClothingItem.SDF.format(item.getManufactureDate()));
-                obj.put("extra", item.getExtra());
-                array.put(obj);
-            }
-    
-            out.write(array.toString(2));
-        } catch (Exception e) {
-            System.out.println("Ошибка записи JSON: " + e.getMessage());
-        }
-    }
-    
-    public static void loadJson(String file, BaseStorage storage) {
-        try {
-            String content = Files.readString(Paths.get(file));
-            JSONArray array = new JSONArray(content);
-    
-            storage.getList().clear();
-            storage.getMap().clear();
-    
-            for (int i = 0; i < array.length(); i++) {
-                JSONObject obj = array.getJSONObject(i);
-                String type = obj.getString("type");
-                String id = obj.getString("id");
-                String name = obj.getString("name");
-                int size = obj.getInt("size");
-                String material = obj.getString("material");
-                double price = obj.getDouble("price");
-                Date date = parseStrictDate(obj.getString("date"));
-                boolean extra = obj.getBoolean("extra");
-    
-                storage.add(createItem(type, id, name, size, material, price, date, extra));
-            }
-        } catch (Exception e) {
-            System.out.println("Ошибка чтения JSON: " + e.getMessage());
-        }
+        return result;
     }
 
     public static String hashPasswordMd5(String password) throws Exception {
@@ -227,9 +244,7 @@ public class DataIO {
             throw new IllegalArgumentException("Ключ не может быть пустым");
         }
         MessageDigest sha = MessageDigest.getInstance("SHA-256");
-        byte[] keyBytes = Arrays.copyOf(
-                sha.digest(key.getBytes(StandardCharsets.UTF_8)), 16
-        );
+        byte[] keyBytes = Arrays.copyOf(sha.digest(key.getBytes(StandardCharsets.UTF_8)), 16);
         return new SecretKeySpec(keyBytes, "AES");
     }
 
@@ -239,7 +254,7 @@ public class DataIO {
         byte[] encrypted = cipher.doFinal(plainText.getBytes(StandardCharsets.UTF_8));
         return Base64.getEncoder().encodeToString(encrypted);
     }
-    
+
     public static String decryptData(String cipherBase64, String key) throws Exception {
         Cipher cipher = Cipher.getInstance("AES");
         cipher.init(Cipher.DECRYPT_MODE, buildAesKey(key));
@@ -247,31 +262,25 @@ public class DataIO {
         byte[] decrypted = cipher.doFinal(decoded);
         return new String(decrypted, StandardCharsets.UTF_8);
     }
-    
+
     public static void encryptFile(String inputFile, String outputFile, String key) throws Exception {
         String content = Files.readString(Path.of(inputFile), StandardCharsets.UTF_8);
-        String encrypted = encryptData(content, key);
-        Files.writeString(Path.of(outputFile), encrypted, StandardCharsets.UTF_8);
+        Files.writeString(Path.of(outputFile), encryptData(content, key), StandardCharsets.UTF_8);
     }
-    
+
     public static void decryptFile(String inputFile, String outputFile, String key) throws Exception {
         String cipherText = Files.readString(Path.of(inputFile), StandardCharsets.UTF_8);
-        String decrypted = decryptData(cipherText, key);
-        Files.writeString(Path.of(outputFile), decrypted, StandardCharsets.UTF_8);
+        Files.writeString(Path.of(outputFile), decryptData(cipherText, key), StandardCharsets.UTF_8);
     }
 
     public static void zipFile(String sourceFile, String zipFile) throws Exception {
         Path srcPath = Path.of(sourceFile);
         try (ZipOutputStream zout = new ZipOutputStream(new FileOutputStream(zipFile));
-            FileInputStream fis = new FileInputStream(srcPath.toFile())) {
-
-            ZipEntry entry = new ZipEntry(srcPath.getFileName().toString());
-            zout.putNextEntry(entry);
-
+             FileInputStream fis = new FileInputStream(srcPath.toFile())) {
+            zout.putNextEntry(new ZipEntry(srcPath.getFileName().toString()));
             for (int c = fis.read(); c != -1; c = fis.read()) {
                 zout.write(c);
             }
-
             zout.closeEntry();
         }
     }
@@ -290,57 +299,45 @@ public class DataIO {
             }
         }
     }
-    
-        public static void jarFile(String sourceFile, String jarFilePath) throws Exception {
-            Path srcPath = Path.of(sourceFile);
-            Manifest manifest = new Manifest();
-            Attributes mainAttrs = manifest.getMainAttributes();
-            mainAttrs.put(Attributes.Name.MANIFEST_VERSION, "1.0");
-        
-            try (JarOutputStream jout = new JarOutputStream(new FileOutputStream(jarFilePath), manifest);
-                 FileInputStream fis = new FileInputStream(srcPath.toFile())) {
-        
-                JarEntry entry = new JarEntry(srcPath.getFileName().toString());
-                jout.putNextEntry(entry);
-        
-                for (int c = fis.read(); c != -1; c = fis.read()) {
-                    jout.write(c);
-                }
-        
-                jout.closeEntry();
-            }
-        }
-        
-        public static void unjarFile(String jarFilePath, String outputFile) throws Exception {
-            try (JarInputStream jin = new JarInputStream(new FileInputStream(jarFilePath))) {
-                JarEntry entry = (JarEntry) jin.getNextEntry();
-                if (entry != null) {
-                    try (FileOutputStream fout = new FileOutputStream(outputFile)) {
-                        for (int c = jin.read(); c != -1; c = jin.read()) {
-                            fout.write(c);
-                        }
-                        fout.flush();
-                    }
-                    jin.closeEntry();
-                }
-            }
-        }
 
+    public static void jarFile(String sourceFile, String jarFilePath) throws Exception {
+        Path srcPath = Path.of(sourceFile);
+        Manifest manifest = new Manifest();
+        manifest.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
 
-    private static ClothingItem createItem(String type, String id, String name, int size,
-                                           String material, double price, Date date, boolean extra) {
-        if ("OUTER".equalsIgnoreCase(type)) {
-            return new Outerwear(id, name, size, material, price, date, extra);
+        try (JarOutputStream jout = new JarOutputStream(new FileOutputStream(jarFilePath), manifest);
+             FileInputStream fis = new FileInputStream(srcPath.toFile())) {
+            jout.putNextEntry(new JarEntry(srcPath.getFileName().toString()));
+            for (int c = fis.read(); c != -1; c = fis.read()) {
+                jout.write(c);
+            }
+            jout.closeEntry();
         }
-        if ("UNDER".equalsIgnoreCase(type)) {
-            return new Underwear(id, name, size, material, price, date, extra);
-        }
-        throw new IllegalArgumentException("Неизвестный тип: " + type);
     }
 
-    private static boolean parseStrictBoolean(String val) {
-        if ("true".equalsIgnoreCase(val)) return true;
-        if ("false".equalsIgnoreCase(val)) return false;
-        throw new IllegalArgumentException("Ожидалось true или false, получено: " + val);
+    public static void unjarFile(String jarFilePath, String outputFile) throws Exception {
+        try (JarInputStream jin = new JarInputStream(new FileInputStream(jarFilePath))) {
+            JarEntry entry = (JarEntry) jin.getNextEntry();
+            if (entry != null) {
+                try (FileOutputStream fout = new FileOutputStream(outputFile)) {
+                    for (int c = jin.read(); c != -1; c = jin.read()) {
+                        fout.write(c);
+                    }
+                    fout.flush();
+                }
+                jin.closeEntry();
+            }
+        }
+    }
+
+    private static void appendChildText(Document doc, Element parent, String tag, String value) {
+        Element child = doc.createElement(tag);
+        child.setTextContent(value);
+        parent.appendChild(child);
+    }
+
+    private static String getTagText(Element parent, String tag) {
+        NodeList list = parent.getElementsByTagName(tag);
+        return list.getLength() > 0 ? list.item(0).getTextContent() : "";
     }
 }

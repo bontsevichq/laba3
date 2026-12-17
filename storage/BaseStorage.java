@@ -1,10 +1,25 @@
-import java.util.List;
-import java.util.Map;
+package storage;
 
-public abstract class BaseStorage {
-    public abstract void add(ClothingItem item);
-    public abstract boolean update(String id, String name, int size, String material, double price);
-    public abstract boolean remove(String id);
-    public abstract List<ClothingItem> getList();
-    public abstract Map<String, ClothingItem> getMap();
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+public abstract class BaseStorage<T> {
+    protected final List<T> items = new ArrayList<>();
+
+    public void add(T item) {
+        if (item == null) {
+            throw new IllegalArgumentException("Элемент не может быть null");
+        }
+        items.add(item);
+    }
+
+    public List<T> getAll() {
+        return Collections.unmodifiableList(items);
+    }
+
+    public void clear() {
+        items.clear();
+    }
 }
+

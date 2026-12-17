@@ -1,5 +1,7 @@
-import java.text.SimpleDateFormat;
+package model;
+
 import java.util.Date;
+import java.util.Objects;
 
 public abstract class ClothingItem {
     private String id;
@@ -8,40 +10,105 @@ public abstract class ClothingItem {
     private String material;
     private double price;
     private Date manufactureDate;
-    
-    public static final SimpleDateFormat SDF = new SimpleDateFormat("dd-MM-yyyy");
+    private boolean extra;
 
-    public ClothingItem(String id, String name, int size, String material, double price, Date manufactureDate) {
+    protected ClothingItem(
+            String id,
+            String name,
+            int size,
+            String material,
+            double price,
+            Date manufactureDate,
+            boolean extra
+    ) {
         this.id = id;
         this.name = name;
         this.size = size;
         this.material = material;
         this.price = price;
-        this.manufactureDate = manufactureDate;
+        this.manufactureDate = manufactureDate != null ? new Date(manufactureDate.getTime()) : new Date();
+        this.extra = extra;
     }
 
-    public abstract String getType();
-    public abstract boolean getExtra();
+    public abstract String getItemType();
 
-    public String getId() { return id; }
-    public void setId(String id) { this.id = id; }
+    public String getId() {
+        return id;
+    }
 
-    public String getName() { return name; }
-    public void setName(String name) { this.name = name; }
+    public void setId(String id) {
+        this.id = id;
+    }
 
-    public int getSize() { return size; }
-    public void setSize(int size) { this.size = size; }
+    public String getName() {
+        return name;
+    }
 
-    public String getMaterial() { return material; }
-    public void setMaterial(String material) { this.material = material; }
+    public void setName(String name) {
+        this.name = name;
+    }
 
-    public double getPrice() { return price; }
-    public void setPrice(double price) { this.price = price; }
+    public int getSize() {
+        return size;
+    }
 
-    public Date getManufactureDate() { return manufactureDate; }
-    public void setManufactureDate(Date manufactureDate) { this.manufactureDate = manufactureDate; }
+    public void setSize(int size) {
+        this.size = size;
+    }
+
+    public String getMaterial() {
+        return material;
+    }
+
+    public void setMaterial(String material) {
+        this.material = material;
+    }
+
+    public double getPrice() {
+        return price;
+    }
+
+    public void setPrice(double price) {
+        this.price = price;
+    }
+
+    public Date getManufactureDate() {
+        return new Date(manufactureDate.getTime());
+    }
+
+    public void setManufactureDate(Date manufactureDate) {
+        this.manufactureDate = manufactureDate != null ? new Date(manufactureDate.getTime()) : new Date();
+    }
+
+    public boolean isExtra() {
+        return extra;
+    }
+
+    public boolean getExtra() {
+        return extra;
+    }
+
+    public void setExtra(boolean extra) {
+        this.extra = extra;
+    }
+
+  
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof ClothingItem that)) return false;
+        return Objects.equals(id, that.id);
+    }
+
+    public int hashCode() {
+        return Objects.hash(id);
+    }
 
     public String toString() {
-        return String.format("ID: %-3s, Название: %-10s, Размер: %-2d, Материал: %-10s, Цена: %8.2f руб., Дата: %s", id, name, size, material, price, SDF.format(manufactureDate));
+        return "[" + getItemType() + "] id=" + id
+                + ", name=" + name
+                + ", size=" + size
+                + ", material=" + material
+                + ", price=" + price
+                + ", extra=" + extra;
     }
 }
