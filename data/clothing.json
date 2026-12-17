@@ -1,0 +1,52 @@
+[
+  {
+    "date": "01-10-2025",
+    "size": 52,
+    "material": "Кашемир",
+    "price": 4500,
+    "extra": true,
+    "name": "Джемпер",
+    "id": "004",
+    "type": "UNDER"
+  },
+  {
+    "date": "15-09-2025",
+    "size": 42,
+    "material": "шерсть",
+    "price": 200,
+    "extra": true,
+    "name": "Пальто",
+    "id": "001",
+    "type": "OUTER"
+  },
+  {
+    "date": "15-11-2025",
+    "size": 40,
+    "material": "шерсть",
+    "price": 150,
+    "extra": false,
+    "name": "Куртка",
+    "id": "003",
+    "type": "OUTER"
+  },
+  {
+    "date": "10-10-2025",
+    "size": 50,
+    "material": "хлопок",
+    "price": 30,
+    "extra": true,
+    "name": "Футболка",
+    "id": "050",
+    "type": "UNDER"
+  },
+  {
+    "date": "10-11-2026",
+    "size": 40,
+    "material": "полиэстер2",
+    "price": 100,
+    "extra": false,
+    "name": "куртка",
+    "id": "24",
+    "type": "OUTER"
+  }
+]
