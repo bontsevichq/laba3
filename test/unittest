@@ -17,17 +17,15 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class Lab5Test {
 
+    @Test
     void builderCreatesOuterwearAndUnderwear() {
         ClothingItemBuilder outerBuilder = new OuterwearBuilder();
         ClothingItem coat = outerBuilder
-                .setId("ID-1")
-                .setName("Пальто")
-                .setSize(44)
-                .setMaterial("Шерсть")
-                .setPrice(250.0)
-                .setManufactureDate(new Date())
-                .setExtra(true)
-                .build();
+                .registerOrder("ID-1", "Пальто")
+                .cutAndSelectMaterial("Шерсть", 44)
+                .setPriceAndManufactureDate(250.0, new Date())
+                .applyFinishingTouch(true)
+                .buildProduct();
 
         assertInstanceOf(Outerwear.class, coat);
         assertEquals("ID-1", coat.getId());
@@ -35,25 +33,24 @@ class Lab5Test {
 
         ClothingItemBuilder underBuilder = new UnderwearBuilder();
         ClothingItem shirt = underBuilder
-                .setId("ID-2")
-                .setName("Футболка")
-                .setSize(42)
-                .setMaterial("Хлопок")
-                .setPrice(30.0)
-                .setManufactureDate(new Date())
-                .setExtra(false)
-                .build();
+                .registerOrder("ID-2", "Футболка")
+                .cutAndSelectMaterial("Хлопок", 42)
+                .setPriceAndManufactureDate(30.0, new Date())
+                .applyFinishingTouch(false)
+                .buildProduct();
 
         assertInstanceOf(Underwear.class, shirt);
         assertFalse(shirt.isExtra());
     }
 
+    @Test
     void singletonReturnsSameInstance() {
         DataFileAccess a = DataFileAccess.getInstance("data/clothing.json");
         DataFileAccess b = DataFileAccess.getInstance();
         assertSame(a, b);
     }
 
+    @Test
     void saveAndLoadJsonRoundTrip(@TempDir Path tempDir) throws Exception {
         Path file = tempDir.resolve("items.json");
         ClothingItem coat = DataIO.buildItem(
@@ -68,6 +65,7 @@ class Lab5Test {
         assertEquals("OUTERWEAR", loaded.get(0).getItemType());
     }
 
+    @Test
     void md5AndAesWorkCorrectly() throws Exception {
         String hash1 = DataIO.hashPasswordMd5("secret123");
         String hash2 = DataIO.hashPasswordMd5("secret123");

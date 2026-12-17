@@ -1,5 +1,6 @@
 package io;
 
+import builder.ClothingDirector;
 import builder.ClothingItemBuilder;
 import builder.OuterwearBuilder;
 import builder.UnderwearBuilder;
@@ -60,16 +61,20 @@ public class DataIO {
             long timestampMillis,
             boolean extra
     ) {
-        return builderForType(type)
-                .setId(id)
-                .setName(name)
-                .setSize(size)
-                .setMaterial(material)
-                .setPrice(price)
-                .setManufactureDate(new Date(timestampMillis))
-                .setExtra(extra)
-                .build();
+        ClothingItemBuilder builder = builderForType(type);
+        ClothingDirector director = new ClothingDirector(builder);
+        return director.makeItem(
+                id,
+                name,
+                size,
+                material,
+                price,
+                new Date(timestampMillis),
+                extra
+        );
     }
+
+
 
     public static void saveToJson(List<ClothingItem> items, String filePath) throws Exception {
         DataFileAccess access = DataFileAccess.getInstance(filePath);
