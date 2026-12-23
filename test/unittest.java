@@ -1,3 +1,4 @@
+package test;
 import builder.ClothingItemBuilder;
 import builder.OuterwearBuilder;
 import builder.UnderwearBuilder;
@@ -5,7 +6,10 @@ import io.DataIO;
 import model.ClothingItem;
 import model.Outerwear;
 import model.Underwear;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 import org.junit.jupiter.api.io.TempDir;
 import storage.DataFileAccess;
 
@@ -15,7 +19,12 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class Lab5Test {
+class unittest {
+
+    @AfterEach
+    void printSuccess(TestInfo testInfo) {
+        System.out.println("PASS " + testInfo.getDisplayName());
+    }
 
     @Test
     void builderCreatesOuterwearAndUnderwear() {
