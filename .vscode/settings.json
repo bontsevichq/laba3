@@ -3,7 +3,6 @@
         "."
     ],
     "java.project.referencedLibraries": [
-        "lib\\org.json-chargebee-1.0.jar",
-        "c:\\Users\\USER\\Desktop\\пп\\laba3\\lib\\org.json-chargebee-1.0.jar"
+        "lib/*.jar"
     ]
 }
