@@ -103,12 +103,17 @@ public abstract class ClothingItem {
         return Objects.hash(id);
     }
 
+
     public String toString() {
-        return "[" + getItemType() + "] id=" + id
-                + ", name=" + name
-                + ", size=" + size
-                + ", material=" + material
-                + ", price=" + price
-                + ", extra=" + extra;
+        java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("dd-MM-yy", java.util.Locale.ROOT);
+        return getItemType() + ";"
+                + id + ";"
+                + name + ";"
+                + size + ";"
+                + material + ";"
+                + price + ";"
+                + sdf.format(getManufactureDate()) + ";"
+                + extra;
     }
+
 }

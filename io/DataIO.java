@@ -28,11 +28,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.text.ParsePosition;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 import java.util.jar.Attributes;
 import java.util.jar.JarEntry;
 import java.util.jar.JarInputStream;
@@ -43,6 +46,41 @@ import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
 public class DataIO {
+
+    public static Date parseManufactureDate(String raw) {
+        if (raw == null) {
+            throw new IllegalArgumentException("Дата пустая");
+        }
+        String value = raw.trim();
+        if (!value.matches("\\d{2}-\\d{2}-\\d{2}")) {
+            throw new IllegalArgumentException("Некорректная дата (нужен формат дд-мм-гг): " + raw);
+        }
+
+        SimpleDateFormat sdf = new SimpleDateFormat("dd-MM-yy", Locale.ROOT);
+        sdf.setLenient(false);
+        ParsePosition pos = new ParsePosition(0);
+        Date parsed = sdf.parse(value, pos);
+        if (parsed == null || pos.getIndex() != value.length()) {
+            throw new IllegalArgumentException("Некорректная дата: " + raw);
+        }
+        return parsed;
+    }
+
+    public static String formatDate(Date date) {
+        SimpleDateFormat sdf = new SimpleDateFormat("dd-MM-yy", Locale.ROOT);
+        return sdf.format(date);
+    }
+
+    public static String formatItemLine(ClothingItem item) {
+        return item.getItemType() + ";"
+                + item.getId() + ";"
+                + item.getName() + ";"
+                + item.getSize() + ";"
+                + item.getMaterial() + ";"
+                + item.getPrice() + ";"
+                + formatDate(item.getManufactureDate()) + ";"
+                + item.isExtra();
+    }
 
     public static ClothingItemBuilder builderForType(String type) {
         if ("UNDERWEAR".equalsIgnoreCase(type)) {
@@ -58,7 +96,7 @@ public class DataIO {
             int size,
             String material,
             double price,
-            long timestampMillis,
+            Date manufactureDate,
             boolean extra
     ) {
         ClothingItemBuilder builder = builderForType(type);
@@ -69,12 +107,10 @@ public class DataIO {
                 size,
                 material,
                 price,
-                new Date(timestampMillis),
+                manufactureDate,
                 extra
         );
     }
-
-
 
     public static void saveToJson(List<ClothingItem> items, String filePath) throws Exception {
         DataFileAccess access = DataFileAccess.getInstance(filePath);
@@ -89,7 +125,7 @@ public class DataIO {
             obj.put("size", item.getSize());
             obj.put("material", item.getMaterial());
             obj.put("price", item.getPrice());
-            obj.put("manufactureDate", item.getManufactureDate().getTime());
+            obj.put("manufactureDate", formatDate(item.getManufactureDate()));
             obj.put("extra", item.isExtra());
             array.put(obj);
         }
@@ -109,6 +145,10 @@ public class DataIO {
         JSONArray array = new JSONArray(raw);
         for (int i = 0; i < array.length(); i++) {
             JSONObject obj = array.getJSONObject(i);
+            Date date = new Date();
+            if (obj.has("manufactureDate") && !obj.isNull("manufactureDate")) {
+                date = parseManufactureDate(String.valueOf(obj.get("manufactureDate")));
+            }
             result.add(buildItem(
                     obj.optString("type", "OUTERWEAR"),
                     obj.getString("id"),
@@ -116,7 +156,7 @@ public class DataIO {
                     obj.optInt("size", 42),
                     obj.optString("material", "Cotton"),
                     obj.optDouble("price", 0.0),
-                    obj.optLong("manufactureDate", System.currentTimeMillis()),
+                    date,
                     obj.optBoolean("extra", false)
             ));
         }
@@ -143,7 +183,7 @@ public class DataIO {
             appendChildText(doc, el, "size", String.valueOf(item.getSize()));
             appendChildText(doc, el, "material", item.getMaterial());
             appendChildText(doc, el, "price", String.valueOf(item.getPrice()));
-            appendChildText(doc, el, "manufactureDate", String.valueOf(item.getManufactureDate().getTime()));
+            appendChildText(doc, el, "manufactureDate", formatDate(item.getManufactureDate()));
             appendChildText(doc, el, "extra", String.valueOf(item.isExtra()));
             root.appendChild(el);
         }
@@ -178,10 +218,10 @@ public class DataIO {
                 int size = Integer.parseInt(getTagText(el, "size"));
                 String material = getTagText(el, "material");
                 double price = Double.parseDouble(getTagText(el, "price"));
-                long dateMillis = Long.parseLong(getTagText(el, "manufactureDate"));
+                Date date = parseManufactureDate(getTagText(el, "manufactureDate"));
                 boolean extra = Boolean.parseBoolean(getTagText(el, "extra"));
 
-                result.add(buildItem(type, id, name, size, material, price, dateMillis, extra));
+                result.add(buildItem(type, id, name, size, material, price, date, extra));
             }
         }
         return result;
@@ -193,15 +233,7 @@ public class DataIO {
 
         StringBuilder sb = new StringBuilder();
         for (ClothingItem item : items) {
-            sb.append(item.getItemType()).append(";")
-              .append(item.getId()).append(";")
-              .append(item.getName()).append(";")
-              .append(item.getSize()).append(";")
-              .append(item.getMaterial()).append(";")
-              .append(item.getPrice()).append(";")
-              .append(item.getManufactureDate().getTime()).append(";")
-              .append(item.isExtra())
-              .append(System.lineSeparator());
+            sb.append(formatItemLine(item)).append(System.lineSeparator());
         }
         access.writeContent(sb.toString());
     }
@@ -213,9 +245,13 @@ public class DataIO {
         List<ClothingItem> result = new ArrayList<>();
         List<String> lines = Files.readAllLines(access.getDataFilePath(), StandardCharsets.UTF_8);
         for (String line : lines) {
-            if (line == null || line.isBlank()) continue;
+            if (line == null || line.isBlank()) {
+                continue;
+            }
             String[] parts = line.split(";");
-            if (parts.length < 8) continue;
+            if (parts.length < 8) {
+                continue;
+            }
 
             result.add(buildItem(
                     parts[0].trim(),
@@ -224,7 +260,7 @@ public class DataIO {
                     Integer.parseInt(parts[3].trim()),
                     parts[4].trim(),
                     Double.parseDouble(parts[5].trim()),
-                    Long.parseLong(parts[6].trim()),
+                    parseManufactureDate(parts[6]),
                     Boolean.parseBoolean(parts[7].trim())
             ));
         }
@@ -343,6 +379,9 @@ public class DataIO {
 
     private static String getTagText(Element parent, String tag) {
         NodeList list = parent.getElementsByTagName(tag);
-        return list.getLength() > 0 ? list.item(0).getTextContent() : "";
+        if (list.getLength() == 0) {
+            return "";
+        }
+        return list.item(0).getTextContent();
     }
 }

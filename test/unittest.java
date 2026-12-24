@@ -63,7 +63,7 @@ class unittest {
     void saveAndLoadJsonRoundTrip(@TempDir Path tempDir) throws Exception {
         Path file = tempDir.resolve("items.json");
         ClothingItem coat = DataIO.buildItem(
-                "OUTERWEAR", "C-10", "Куртка", 46, "Мембрана", 199.5, 1700000000000L, true
+                "OUTERWEAR", "C-10", "Куртка", 46, "Мембрана", 199.5, DataIO.parseManufactureDate("12-12-12"), true
         );
 
         DataIO.saveToJson(List.of(coat), file.toString());

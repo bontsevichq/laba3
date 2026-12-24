@@ -1,6 +1,8 @@
 import io.DataIO;
 import model.ClothingItem;
 import storage.DataFileAccess;
+import java.util.Date;
+
 
 import java.util.List;
 import java.util.Scanner;
@@ -55,7 +57,7 @@ public class Menu {
 
     private void printMenu() {
         DataFileAccess access = DataFileAccess.getInstance();
-        System.out.println("\n=== Учёт изделий одежды (текущий файл: " + access.getDataFilePath() + ") ===");
+        System.out.println("\nУчёт изделий одежды (текущий файл: " + access.getDataFilePath() + ")");
         System.out.println("1. Добавить изделие (через Builder)");
         System.out.println("2. Показать все изделия");
         System.out.println("3. Удалить изделие по ID");
@@ -96,7 +98,7 @@ public class Menu {
         boolean extra = Boolean.parseBoolean(scanner.nextLine().trim());
 
         ClothingItem item = DataIO.buildItem(
-                type, id, name, size, material, price, System.currentTimeMillis(), extra
+                type, id, name, size, material, price, new Date(), extra
         );
         storage.add(item);
         System.out.println("Изделие добавлено: " + item);

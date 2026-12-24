@@ -1,52 +1,42 @@
 [
   {
-    "date": "01-10-2025",
-    "size": 52,
-    "material": "Кашемир",
-    "price": 4500,
+    "size": 48,
+    "material": "Полиэстер",
+    "price": 249.99,
     "extra": true,
-    "name": "Джемпер",
-    "id": "004",
-    "type": "UNDER"
+    "name": "Куртка зимняя",
+    "manufactureDate": "12-12-12",
+    "id": "101",
+    "type": "OUTERWEAR"
   },
   {
-    "date": "15-09-2025",
+    "size": 44,
+    "material": "Хлопок",
+    "price": 39.5,
+    "extra": false,
+    "name": "Футболка базовая",
+    "manufactureDate": "11-12-22",
+    "id": "102",
+    "type": "UNDERWEAR"
+  },
+  {
+    "size": 46,
+    "material": "Шерсть",
+    "price": 399,
+    "extra": true,
+    "name": "Пальто шерстяное",
+    "manufactureDate": "10-12-23",
+    "id": "103",
+    "type": "OUTERWEAR"
+  },
+  {
     "size": 42,
-    "material": "шерсть",
-    "price": 200,
-    "extra": true,
-    "name": "Пальто",
-    "id": "001",
-    "type": "OUTER"
-  },
-  {
-    "date": "15-11-2025",
-    "size": 40,
-    "material": "шерсть",
-    "price": 150,
+    "material": "Вискоза",
+    "price": 54,
     "extra": false,
-    "name": "Куртка",
-    "id": "003",
-    "type": "OUTER"
-  },
-  {
-    "date": "10-10-2025",
-    "size": 50,
-    "material": "хлопок",
-    "price": 30,
-    "extra": true,
-    "name": "Футболка",
-    "id": "050",
-    "type": "UNDER"
-  },
-  {
-    "date": "10-11-2026",
-    "size": 40,
-    "material": "полиэстер2",
-    "price": 100,
-    "extra": false,
-    "name": "куртка",
-    "id": "24",
-    "type": "OUTER"
+    "name": "Лонгслив",
+    "manufactureDate": "11-12-23",
+    "id": "104",
+    "type": "UNDERWEAR"
   }
 ]

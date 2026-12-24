@@ -1,2 +1,39 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<clothingItems/>
+<clothingItems>
+    <item type="OUTERWEAR">
+        <id>101</id>
+        <name>Куртка зимняя</name>
+        <size>48</size>
+        <material>Полиэстер</material>
+        <price>249.99</price>
+        <manufactureDate>12-12-12</manufactureDate>
+        <extra>true</extra>
+    </item>
+    <item type="UNDERWEAR">
+        <id>102</id>
+        <name>Футболка базовая</name>
+        <size>44</size>
+        <material>Хлопок</material>
+        <price>39.5</price>
+        <manufactureDate>11-12-22</manufactureDate>
+        <extra>false</extra>
+    </item>
+    <item type="OUTERWEAR">
+        <id>103</id>
+        <name>Пальто шерстяное</name>
+        <size>46</size>
+        <material>Шерсть</material>
+        <price>399.0</price>
+        <manufactureDate>10-12-23</manufactureDate>
+        <extra>true</extra>
+    </item>
+    <item type="UNDERWEAR">
+        <id>104</id>
+        <name>Лонгслив</name>
+        <size>42</size>
+        <material>Вискоза</material>
+        <price>54.0</price>
+        <manufactureDate>11-12-23</manufactureDate>
+        <extra>false</extra>
+    </item>
+</clothingItems>
